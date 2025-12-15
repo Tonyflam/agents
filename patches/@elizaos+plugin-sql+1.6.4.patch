@@ -1,0 +1,42 @@
+diff --git a/node_modules/@elizaos/plugin-sql/dist/node/index.node.js b/node_modules/@elizaos/plugin-sql/dist/node/index.node.js
+index fb86a03..5c49ae4 100644
+--- a/node_modules/@elizaos/plugin-sql/dist/node/index.node.js
++++ b/node_modules/@elizaos/plugin-sql/dist/node/index.node.js
+@@ -9499,6 +9499,10 @@ class BaseDrizzleAdapter extends DatabaseAdapter {
+     });
+   }
+   async searchMemoriesByEmbedding(embedding, params) {
++    if (!Array.isArray(embedding) || embedding.length === 0) {
++      logger8.debug("Skipping memory similarity search because embedding is missing or empty");
++      return [];
++    }
+     return this.withDatabase(async () => {
+       const cleanVector = embedding.map((n) => Number.isFinite(n) ? Number(n.toFixed(6)) : 0);
+       const similarity = sql`1 - (${cosineDistance(embeddingTable[this.embeddingDimension], cleanVector)})`;
+@@ -9550,7 +9554,7 @@ class BaseDrizzleAdapter extends DatabaseAdapter {
+     }
+     if (memory.unique === undefined) {
+       memory.unique = true;
+-      if (memory.embedding && Array.isArray(memory.embedding)) {
++      if (memory.embedding && Array.isArray(memory.embedding) && memory.embedding.length > 0) {
+         const similarMemories = await this.searchMemoriesByEmbedding(memory.embedding, {
+           tableName,
+           roomId: memory.roomId,
+@@ -9579,7 +9583,7 @@ class BaseDrizzleAdapter extends DatabaseAdapter {
+           createdAt: memory.createdAt ? new Date(memory.createdAt) : new Date
+         }
+       ]);
+-      if (memory.embedding && Array.isArray(memory.embedding)) {
++      if (memory.embedding && Array.isArray(memory.embedding) && memory.embedding.length > 0) {
+         const embeddingValues = {
+           id: v4(),
+           memoryId,
+@@ -9610,7 +9614,7 @@ class BaseDrizzleAdapter extends DatabaseAdapter {
+               metadata: sql`${metadataToUpdate}::jsonb`
+             }).where(eq(memoryTable.id, memory.id));
+           }
+-          if (memory.embedding && Array.isArray(memory.embedding)) {
++          if (memory.embedding && Array.isArray(memory.embedding) && memory.embedding.length > 0) {
+             const cleanVector = memory.embedding.map((n) => Number.isFinite(n) ? Number(n.toFixed(6)) : 0);
+             const existingEmbedding = await tx.select({ id: embeddingTable.id }).from(embeddingTable).where(eq(embeddingTable.memoryId, memory.id)).limit(1);
+             if (existingEmbedding.length > 0) {

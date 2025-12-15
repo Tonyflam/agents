@@ -25,6 +25,28 @@ cd my-project
 elizaos dev
 ```
 
+## OpenChat Agent Marketplace
+
+Need purpose-built OpenChat personas? The `marketplace/` directory now ships with two fully autonomous agents:
+
+- `marketplace/community-manager` – runs heartbeat digests, welcome waves, and prompt drops
+- `marketplace/moderator` – publishes moderation sweeps plus guideline reminders
+
+Launch them by setting the `OPENCHAT_AGENT` environment variable before running `bun run dev` or `elizaos dev`:
+
+```bash
+# Community manager only
+OPENCHAT_AGENT="marketplace/community-manager" bun run dev
+
+# Moderator only
+OPENCHAT_AGENT="marketplace/moderator" bun run dev
+
+# Both marketplace agents running together
+OPENCHAT_AGENT="marketplace/community-manager,marketplace/moderator" bun run dev
+```
+
+Each agent relies on the OpenChat plugin, so make sure the required `OPENCHAT_*` environment variables are configured. See `marketplace/README.md` for full details and additional configuration knobs (interval overrides, behavior summaries, etc.).
+
 ## Development
 
 ```bash

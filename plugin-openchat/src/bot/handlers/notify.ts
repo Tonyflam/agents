@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { IAgentRuntime } from "@elizaos/core";
+import { IAgentRuntime, ModelType } from "@elizaos/core";
 import {
     BotClient,
     BotEvent,
@@ -92,14 +92,75 @@ async function handleMemberJoined(
         installation.record.apiGateway || apiGateway,
         installation.record.grantedAutonomousPermissions,
     );
+    const roomDescriptor = (() => {
+        const chatId: any = chatEvent.chatId;
+        if (chatId.kind === "group_chat") {
+            return `group ${chatId.groupId}`;
+        }
+        if (chatId.kind === "direct_chat") {
+            return "this space";
+        }
+        if (chatId.kind === "channel") {
+            return `channel ${chatId.channelId?.toString?.() ?? ""}`.trim();
+        }
+        return "the room";
+    })();
+    const profile = await service.resolveUserProfile(
+        chatEvent.event.userId,
+        installation.record.apiGateway || apiGateway,
+    );
+    const member = describeUser(profile, chatEvent.event.userId);
 
-    const welcomeMsg = `Welcome to the chat, ${chatEvent.event.userId}! 👋`;
+    const prompt = `You are ${runtime.character.name}.
+Craft a warm human welcome for ${member.descriptor} who just joined ${roomDescriptor}.
+Keep it <=2 sentences, reference one starter question, and avoid AI disclaimers.`;
+
+    let welcomeMsg = "";
+    try {
+        welcomeMsg = (await runtime.useModel(ModelType.TEXT_SMALL, { prompt })).trim();
+    } catch (error: any) {
+        runtime.logger?.warn?.("[OpenChat] Failed to generate LLM welcome", error?.message || error);
+    }
+
+    if (!welcomeMsg) {
+        welcomeMsg = `Welcome to the chat, ${member.shortLabel}! 👋`;
+    }
+
+    if (!welcomeMsg.includes(member.mention)) {
+        welcomeMsg = `${member.mention} ${welcomeMsg}`.trim();
+    }
+
     try {
         const msg = (await client.createTextMessage(welcomeMsg)).setFinalised(true);
         await client.sendMessage(msg);
     } catch (error: any) {
         runtime.logger?.error?.("[OpenChat] Failed to send member welcome", error?.message || error);
     }
+}
+
+function describeUser(
+    profile: { username?: string; displayName?: string } | null,
+    fallback: string,
+) {
+    const username = profile?.username?.trim();
+    const displayName = profile?.displayName?.trim();
+    const mention = `@UserId(${fallback})`;
+    const handle = username ? `@${username}` : null;
+    if (displayName && handle) {
+        return {
+            descriptor: `${displayName} (${handle})`,
+            shortLabel: displayName,
+            mention,
+        };
+    }
+    if (displayName) {
+        return { descriptor: displayName, shortLabel: displayName, mention };
+    }
+    if (handle) {
+        return { descriptor: handle, shortLabel: handle, mention };
+    }
+    const shortened = fallback.length <= 11 ? fallback : `${fallback.slice(0, 5)}...${fallback.slice(-4)}`;
+    return { descriptor: shortened, shortLabel: shortened, mention };
 }
 
 async function handleMessageEvent(

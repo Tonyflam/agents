@@ -27,6 +27,10 @@ import { executeCommand } from "../bot/handlers/executeCommand.js";
 import { notifyHandler } from "../bot/handlers/notify.js";
 import { schemaHandler } from "../bot/handlers/schema.js";
 import { OpenChatMessageManager } from "./openchatMessageManager.js";
+import {
+    OpenChatUserDirectory,
+    type OpenChatUserProfile,
+} from "./openchatUserDirectory.js";
 
 export const REQUIRED_OPENCHAT_ENV_VARS = [
     "OPENCHAT_BOT_IDENTITY_PRIVATE_KEY",
@@ -48,6 +52,7 @@ export class OpenChatClientService extends Service {
     public override config: OpenChatBotConfig = {} as OpenChatBotConfig;
     private installations: Map<string, OpenChatInstallation> = new Map();
     private messageManager: OpenChatMessageManager;
+    private userDirectory!: OpenChatUserDirectory;
 
     constructor(runtime?: IAgentRuntime) {
         super(runtime);
@@ -69,6 +74,12 @@ export class OpenChatClientService extends Service {
 
         this.app = express();
         this.setupRoutes();
+        this.userDirectory = new OpenChatUserDirectory({
+            icHost: config.icHost,
+            identityPem: config.identityPrivateKey,
+            storageIndexCanisterId: config.openStorageCanisterId,
+            logger: this.runtime.logger,
+        });
 
         this.runtime.logger.info("OpenChat Client Service initialized");
     }
@@ -279,6 +290,16 @@ export class OpenChatClientService extends Service {
 
     public getMessageManager(): OpenChatMessageManager {
         return this.messageManager;
+    }
+
+    public async resolveUserProfile(
+        userId: string,
+        apiGateway?: string,
+    ): Promise<OpenChatUserProfile | null> {
+        if (!this.userDirectory) {
+            return null;
+        }
+        return this.userDirectory.getProfile(apiGateway, userId);
     }
 
     public getInstallationByChatId(chatId: ChatIdentifier): OpenChatInstallation | undefined {

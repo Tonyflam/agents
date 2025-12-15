@@ -34,7 +34,11 @@
   ],
   "dependencies": {
     "@elizaos/core": "*",
+    "@dfinity/agent": "^2.2.0",
+    "@dfinity/identity-secp256k1": "^2.2.0",
+    "@dfinity/principal": "^2.2.0",
     "@open-ic/openchat-botclient-ts": "^1.0.61",
+    "msgpackr": "^1.11.2",
     "express": "^5.1.0",
     "cors": "^2.8.5",
     "uuid": "^11.0.3"
